@@ -37,10 +37,10 @@ def show_report():
     st.markdown("### 📈 Grafik Pelatihan & Validasi")
     col1, col2 = st.columns(2)
     with col1:
-        st.image(r"..\assets\images\train_batch0.jpg", caption="Loss selama pelatihan & validasi", use_column_width=True)
+        st.image(r"/assets/images/train_batch0.jpg", caption="Loss selama pelatihan & validasi", use_column_width=True)
     
     with col2:
-        st.image(r"..\assets\images\results.png", caption="Precision, Recall, mAP selama pelatihan", use_column_width=True)
+        st.image(r"../assets/images/results.png", caption="Precision, Recall, mAP selama pelatihan", use_column_width=True)
 
     # --- Penjelasan Singkat ---
     st.markdown("### 📝 Interpretasi Hasil")
