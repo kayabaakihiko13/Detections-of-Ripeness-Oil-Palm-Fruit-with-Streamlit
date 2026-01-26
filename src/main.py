@@ -1,139 +1,102 @@
 import streamlit as st
-import numpy as np
-import cv2
-import pandas as pd
-import tempfile
-import os
-from collections import Counter
-from typing import List
-from detector import YOLOv11Detector
 
-# --- Konfigurasi Dasar ---
-MODEL_PATH = "model/best.onnx"
-LABEL_PATH = "model/data.yaml"
+st.sidebar.title("Navigation")
+page = st.sidebar.radio(label="",options=["Streamlit App", 
+                                          "Report Model Training",
+                                          "About Programmer"])
 
-# --- CSS Custom Layout ---
-st.markdown("""
-<style>
-    .main {
-        background-color: #0E1117;
-        color: #FFFFFF;
-        font-family: 'Arial';
-    }
-    .title-box {
-        text-align: center;
-        background-color: #1E1E1E;
-        border-radius: 15px;
-        padding: 10px;
-        margin-bottom: 20px;
-        border: 1px solid #444;
-    }
-    .box {
-        background-color: #1E1E1E;
-        border: 1px solid #444;
-        border-radius: 15px;
-        padding: 10px;
-        text-align: center;
-    }
-    .table-box {
-        background-color: #1E1E1E;
-        border-radius: 15px;
-        border: 1px solid #444;
-        padding: 15px;
-    }
-</style>
-""", unsafe_allow_html=True)
+# for show app
+def show_app():
+    from app_interface import run_detection_app
+    run_detection_app()
 
-# --- Judul ---
-st.markdown("<div class='title-box'><h2>📘 Deteksi Kematangan Buah Sawit Menggunakan YOLOv11</h2></div>", unsafe_allow_html=True)
+# this section for repot model training
+def show_report():
+    st.markdown("<div class='title-box'><h2>Report Model Training</h2></div>",
+                unsafe_allow_html=True)
+    st.markdown("""
+    <div class='box'>
+        <p><b>Model</b>: YOLOv11 (Ultralytics)</p>
+        <p><b>Dataset</b>: 2.500 gambar buah sawit dengan anotasi 7 kelas</p>
+        <p><b>Kelas</b>: Matang, abnormal, kosong, mentah, setengah_matang, terlalu_matang, background</p>
+        <p><b>Pelatihan</b>: 80 epoch, batch size 16, GPU RTX 4050 Mobile</p>
+        <p><b>Evaluasi</b>:
+            <ul>
+                <li>mAP@0.5: <code>0.93</code></li>
+                <li>Precision: <code>0.819</code></li>
+                <li>Recall: <code>0.847</code></li>
+            </ul>
+        </p>
+        <p><b>Pelatihan</b>: 100 epoch, batch size 16, RTX 4090</p>
+    </div>
+    """, unsafe_allow_html=True)
+    # --- Confusion Matrix ---
+    st.markdown("### 📊 Confusion Matrix")
+    st.image(r"assets/images/confusion_matrix.png", caption="Perbandingan prediksi vs label sebenarnya", use_column_width=True)
+    # --- Training & Validation Metrics ---
+    st.markdown("### 📈 Grafik Pelatihan & Validasi")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.image(r"assets\images\train_batch0.jpg", caption="Loss selama pelatihan & validasi", use_column_width=True)
+    
+    with col2:
+        st.image(r"assets\images\results.png", caption="Precision, Recall, mAP selama pelatihan", use_column_width=True)
 
-# --- Load Model ---
-@st.cache_resource
-def load_detector():
-    return YOLOv11Detector(MODEL_PATH, LABEL_PATH)
+    # --- Penjelasan Singkat ---
+    st.markdown("### 📝 Interpretasi Hasil")
+    st.markdown("""
+    <div class='box'>
+        <ul>
+            <li><b>Confusion Matrix</b>: Menunjukkan akurasi prediksi tiap kelas. Diagonal utama menunjukkan prediksi benar.</li>
+            <li><b>Loss Turun Stabil</b>: Baik untuk train dan val → model tidak overfitting.</li>
+            <li><b>Precision & Recall Naik</b>: Model belajar membedakan kelas dengan baik.</li>
+            <li><b>mAP Meningkat</b>: Performa deteksi objek semakin baik seiring epoch.</li>
+        </ul>
+    </div>
+    """, unsafe_allow_html=True)
 
-detector = load_detector()
+def show_about():
+    st.markdown("<div class='title-box'> <h2> About Programmer </h2></div>",
+                unsafe_allow_html=True)
+    st.markdown("""
+    <div>
+        <p><b>Nama</b>: Iqbal Ramadhan Anniswa</p>
+        <p><b>Teknologi</b>: Python, C++, OpenCV, ONNX Runtime, Streamlit</p>
+        <p><b>Minat</b>: Pipeline Data engginer,sistem embedded vision</p>
+    </div>            
+    """,unsafe_allow_html=True)
+# css global
+def inject_global_css():
+    st.markdown("""
+    <style>
+    .main { background-color: #0E1117; color: #FFFFFF; font-family: 'Arial'; }
+        .title-box {
+            text-align: center;
+            background-color: #1E1E1E;
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+        .box {
+            background-color: #1E1E1E;
+            border: 1px solid #444;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True)
+def main():
+    inject_global_css()
+    if page == "Streamlit App":
+        show_app()
+    elif page == "Report Model Training":
+        show_report()
+    elif page == "About Programmer":
+        show_about()
 
-def make_table(class_ids: List[int]) -> pd.DataFrame:
-    counter = Counter([detector.CLASSES[i] for i in class_ids])
-    df = pd.DataFrame(counter.items(), columns=["Tingkat Kematangan", "Jumlah"])
-    return df
-
-# --- Pilih Mode ---
-choice = st.radio("Pilih input:", ["🖼️ Gambar", "🎞️ Video"])
-
-# --- Layout Gambar ---
-if choice == "🖼️ Gambar":
-    uploaded_file = st.file_uploader("Upload gambar", type=["jpg", "jpeg", "png"])
-    if uploaded_file is not None:
-        file_bytes = np.asarray(bytearray(uploaded_file.read()), dtype=np.uint8)
-        img = cv2.imdecode(file_bytes, 1)
-        
-        # Simpan copy untuk "Gambar Asli"
-        original_img = img.copy()
-
-        # Deteksi
-        boxes, scores, class_ids = detector.detect(img)
-
-        for box, score, cls_id in zip(boxes, scores, class_ids):
-            x1, y1, x2, y2 = box
-            label = f"{detector.CLASSES[cls_id]} {score:.2f}"
-            cv2.rectangle(img, (x1, y1), (x2, y2), (0, 255, 0), 2)
-            cv2.putText(img, label, (x1, y1 - 5),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
-
-        col1, col2 = st.columns(2)
-        with col1:
-            st.markdown("<div class='box'><h4>Gambar Asli</h4></div>", unsafe_allow_html=True)
-            st.image(original_img, channels="BGR", use_column_width=True)
-        with col2:
-            st.markdown("<div class='box'><h4>Result</h4></div>", unsafe_allow_html=True)
-            st.image(img, channels="BGR", use_column_width=True)
-
-        # --- Tabel hasil ---
-        df = make_table(class_ids)
-        st.markdown("<div class='box'><h4>Hasil Deteksi</h4></div>", unsafe_allow_html=True)
-        st.dataframe(df, use_container_width=True)
-
-# --- Layout Video ---
-elif choice == "🎞️ Video":
-    uploaded_file = st.file_uploader("Upload video", type=["mp4", "avi", "mov"])
-    if uploaded_file is not None:
-        tfile = tempfile.NamedTemporaryFile(delete=False)
-        tfile.write(uploaded_file.read())
-
-        cap = cv2.VideoCapture(tfile.name)
-        out_path = tfile.name + "_out.mp4"
-        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-        fps = int(cap.get(cv2.CAP_PROP_FPS))
-        w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        out = cv2.VideoWriter(out_path, fourcc, fps, (w, h))
-
-        last_class_ids = []
-        while True:
-            ret, frame = cap.read()
-            if not ret:
-                break
-
-            boxes, scores, class_ids = detector.detect(frame)
-            last_class_ids = class_ids
-            for box, score, cls_id in zip(boxes, scores, class_ids):
-                x1, y1, x2, y2 = box
-                label = f"{detector.CLASSES[cls_id]} {score:.2f}"
-                cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-                cv2.putText(frame, label, (x1, y1 - 5),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
-            out.write(frame)
-
-        cap.release()
-        out.release()
-
-        st.markdown("<div class='box'><h4>Result Video</h4></div>", unsafe_allow_html=True)
-        st.video(out_path)
-
-        df = make_table(last_class_ids)
-        st.markdown("<div class='box'><h4>Hasil Deteksi</h4></div>", unsafe_allow_html=True)
-        st.dataframe(df, use_container_width=True)
-
-        os.remove(tfile.name)
+# --- Jalankan Aplikasi ---
+if __name__ == "__main__":
+    main()
