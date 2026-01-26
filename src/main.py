@@ -1,5 +1,6 @@
 import streamlit as st
-
+# local import
+from utils import get_asset_path
 st.sidebar.title("Navigation")
 page = st.sidebar.radio(label="",options=["Streamlit App", 
                                           "Report Model Training",
@@ -32,15 +33,15 @@ def show_report():
     """, unsafe_allow_html=True)
     # --- Confusion Matrix ---
     st.markdown("### 📊 Confusion Matrix")
-    st.image(r"assets/images/confusion_matrix.png", caption="Perbandingan prediksi vs label sebenarnya", use_column_width=True)
+    st.image(get_asset_path("images","confusion_matrix.png"), caption="Perbandingan prediksi vs label sebenarnya", use_column_width=True)
     # --- Training & Validation Metrics ---
     st.markdown("### 📈 Grafik Pelatihan & Validasi")
     col1, col2 = st.columns(2)
     with col1:
-        st.image(r"/assets/images/train_batch0.jpg", caption="Loss selama pelatihan & validasi", use_column_width=True)
+        st.image(get_asset_path("images","train_batch0.jpg"), caption="Loss selama pelatihan & validasi", use_column_width=True)
     
     with col2:
-        st.image(r"../assets/images/results.png", caption="Precision, Recall, mAP selama pelatihan", use_column_width=True)
+        st.image(get_asset_path("images","results.png"), caption="Precision, Recall, mAP selama pelatihan", use_column_width=True)
 
     # --- Penjelasan Singkat ---
     st.markdown("### 📝 Interpretasi Hasil")
